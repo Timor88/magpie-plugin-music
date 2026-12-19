@@ -1,0 +1,15 @@
+.upstream/
+.cache/
+node_modules/
+bin/
+dist/
+*.tgz
+cookies.json
+.DS_Store
+release/
+*.zip
+*.log
+.env
+.env.*
+*.pem
+*.key

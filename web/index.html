@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Music · Magpie</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+    <script defer src="accounts.js"></script>
+  </head>
+  <body data-client="{{pageKey}}">
+    <main>
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="13" />
+            <path d="M8 18v4m6-10v16m6-20v24m6-18v12m6-9v6" /></svg
+          >Music
+        </div>
+        <nav aria-label="音乐">
+          <button id="discover" class="active">发现</button><button id="library">下载记录</button>
+          <button id="accounts">账号管理</button>
+        </nav>
+        <button id="settings"><i></i><span id="status">连接中</span></button>
+      </header>
+      <section class="hero">
+        <div class="vinyl" aria-hidden="true"><b>33⅓</b></div>
+        <small>MAGPIE &nbsp; / &nbsp; MUSIC LIBRARY</small>
+        <h1>今天想听什么？</h1>
+        <div id="search" role="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15 15 6 6" />
+          </svg>
+          <input
+            id="q"
+            placeholder="歌曲、歌手或分享链接"
+            aria-label="搜索内容"
+            required
+            maxlength="512"
+            autocomplete="off"
+          />
+          <select id="type" aria-label="搜索类型">
+            <option value="song">单曲</option>
+            <option value="album">专辑</option>
+            <option value="playlist">歌单</option>
+          </select>
+          <button>搜索</button>
+        </div>
+      </section>
+      <div class="filters">
+        <select id="source" aria-label="音乐来源">
+          <option value="">多平台</option>
+        </select>
+        <button id="hot">热门歌曲</button><button id="charts">排行榜</button>
+        <span></span>
+        <select id="quality" aria-label="音质">
+          <option value="auto">自动音质</option>
+          <option value="standard">标准</option>
+          <option value="high">高品质</option>
+          <option value="lossless">无损</option>
+          <option value="hires">Hi-Res</option>
+          <option value="preview">试听</option>
+        </select>
+      </div>
+      <section>
+        <div class="heading">
+          <button id="back" hidden>‹ 返回</button>
+          <h2 id="title">热门歌曲</h2>
+          <span id="count"></span>
+        </div>
+        <div id="results" aria-live="polite"></div>
+      </section>
+    </main>
+    <footer hidden>
+      <div id="playing"></div>
+      <audio controls preload="none"></audio><button id="close" aria-label="停止播放">×</button>
+    </footer>
+    <dialog>
+      <button id="dismiss" aria-label="关闭">×</button>
+      <h2></h2>
+      <pre></pre>
+    </dialog>
+    <dialog id="account-panel" aria-labelledby="account-title">
+      <div class="account-header">
+        <h2 id="account-title">账号管理</h2>
+        <button id="leave-accounts" aria-label="关闭账号管理">×</button>
+      </div>
+      <div id="account-body"></div>
+      <p id="account-message" role="status"></p>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

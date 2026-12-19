@@ -1,0 +1,82 @@
+{
+  "name": "magpie-plugin-music",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Magpie 本地音乐搜索、播放、下载和 MCP 工具，基于 go-music-api",
+  "license": "AGPL-3.0-only",
+  "keywords": [
+    "magpie-plugin",
+    "opencode-plugin",
+    "music",
+    "mcp"
+  ],
+  "main": "./dist/plugin.js",
+  "exports": {
+    ".": "./dist/plugin.js",
+    "./server": "./dist/plugin.js"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "page",
+    "src",
+    "web",
+    "scripts",
+    "tests",
+    "*.go",
+    "go.mod",
+    "go.sum",
+    "tsconfig.json",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "docs/images"
+  ],
+  "magpie": {
+    "name": "Music",
+    "summary": {
+      "zh": "聚合音乐搜索、歌单、榜单和本地播放",
+      "en": "Search and play music across platforms with a local API and MCP tools."
+    },
+    "page": {
+      "title": "Music",
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 1201,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 1201,
+      "downloadDir": "",
+      "quality": "auto"
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTQiIGZpbGw9IiNlZDU5MzYiLz48ZyBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMy44IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxwYXRoIGQ9Ik0xMCAyMnY1bTctMTJ2MTltNy0yNHYyOG03LTIxdjE0bTctMTB2NiIvPjwvZz48L3N2Zz4K"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "npm run check && node scripts/build.mjs",
+    "test": "npm run build && go test ./... && node --test tests/*.test.mjs",
+    "prepack": "npm run build",
+    "test:host": "node tests/host.mjs",
+    "test:page": "node tests/page.mjs",
+    "release": "npm pack && node scripts/release.mjs",
+    "test:accounts": "node tests/accounts.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "esbuild": "^0.27.0",
+    "playwright-core": "^1.55.0",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9.3",
+    "zod": "^4.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Timor88/magpie-plugin-music.git"
+  },
+  "homepage": "https://github.com/Timor88/magpie-plugin-music#readme",
+  "bugs": {
+    "url": "https://github.com/Timor88/magpie-plugin-music/issues"
+  }
+}

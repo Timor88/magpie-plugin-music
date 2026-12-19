@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Music</title>
+  <style>
+    body {
+      display: grid;
+      place-items: center;
+      min-height: 90vh;
+      font: 14px system-ui;
+      text-align: center;
+      background: var(--magpie-bg, Canvas);
+      color: var(--magpie-muted, GrayText);
+    }
+    img {
+      width: 52px;
+    }
+    button {
+      font: inherit;
+      padding: 0.4em 1em;
+    }
+  </style>
+  <main>
+    <img src="icon.svg" alt="" />
+    <p>正在连接本地音乐服务…</p>
+    <button hidden>重新连接</button>
+  </main>
+  <script src="_magpie/bridge.js"></script>
+  <script src="boot.js"></script>
+</html>
