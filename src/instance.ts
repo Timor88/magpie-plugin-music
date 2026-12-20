@@ -21,6 +21,12 @@ export function start(directory: string, options: Options) {
   if (!isAbsolute(downloads)) throw Error('downloadDir 需要绝对路径')
   const cwd = join(directory, 'music')
   mkdirSync(cwd, { recursive: true, mode: 0o700 })
+  // A direct binary or a standalone test host must not modify another Magpie profile.
+  const configHome = process.env.XDG_CONFIG_HOME || join(homedir(), '.config')
+  const pluginArgs =
+    directory === join(configHome, 'magpie') && existsSync(join(directory, 'plugins.json'))
+      ? ['-plugin', fileURLToPath(new URL('../', import.meta.url)).replace(/[/\\]$/, '')]
+      : []
   const quality = options.quality || 'auto'
   let child: ChildProcess | undefined
   let tries = 0
@@ -33,7 +39,7 @@ export function start(directory: string, options: Options) {
     const since = Date.now()
     const proc = spawn(
       executable,
-      ['-child', '-port', String(port), '-downloads', downloads, '-quality', quality],
+      ['-child', '-port', String(port), '-downloads', downloads, '-quality', quality, ...pluginArgs],
       { cwd, stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true },
     )
     child = proc

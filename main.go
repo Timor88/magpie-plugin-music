@@ -25,11 +25,12 @@ import (
 	"github.com/guohuiyuan/go-music-api/service"
 )
 
-//go:embed web/*
+//go:embed web/* lx/music.js
 var assets embed.FS
 
 func main() {
 	port := flag.Int("port", 1201, "Loopback port")
+	plugin := flag.String("plugin", "", "Magpie plugin installation directory")
 	child := flag.Bool("child", false, "Stop when the plugin host closes stdin")
 	home, _ := os.UserHomeDir()
 	dir := flag.String("downloads", filepath.Join(home, "Music", "Magpie"), "Audio destination")
@@ -46,7 +47,9 @@ func main() {
 	gin.SetMode(gin.ReleaseMode)
 	http.DefaultTransport = accountTransport{base: http.DefaultTransport}
 	http.DefaultClient.Timeout = 30 * time.Second
-	server := &http.Server{Handler: configuredRoutes(addr, *dir, *quality, newAccounts(localVault())), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 45 * time.Second, WriteTimeout: 5 * time.Minute, MaxHeaderBytes: 32768}
+	panel := newSettings(addr, *dir, *quality)
+	panel.save = magpieWriter(*plugin)
+	server := &http.Server{Handler: musicRoutes(addr, panel, newAccounts(localVault())), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 45 * time.Second, WriteTimeout: 5 * time.Minute, MaxHeaderBytes: 32768}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if *child {
@@ -71,6 +74,11 @@ func routes(addr, dir, quality string) http.Handler {
 }
 
 func configuredRoutes(addr, dir, quality string, accounts *accounts) http.Handler {
+	return musicRoutes(addr, newSettings(addr, dir, quality), accounts)
+}
+
+func musicRoutes(addr string, panel *settingsPanel, accounts *accounts) http.Handler {
+	dir, quality := panel.current.DownloadDir, panel.current.Quality
 	r := gin.New()
 	// A sandboxed Magpie page has an opaque origin. Only a page served by
 	// this process can read its random token. Never enable CORS on the HTML.
@@ -79,6 +87,15 @@ func configuredRoutes(addr, dir, quality string, accounts *accounts) http.Handle
 	r.Use(gin.CustomRecoveryWithWriter(io.Discard, func(c *gin.Context, _ any) { fail(c, 502, "平台请求失败") }))
 	r.Use(func(c *gin.Context) {
 		origin := c.GetHeader("Origin")
+		// A settings page on the previous loopback port can only probe readiness.
+		if c.Request.Host == addr && c.Request.Method == "GET" && c.Request.URL.Path == "/healthz" {
+			if u, e := url.Parse(origin); origin == "null" || (e == nil && u.Scheme == "http" && u.Hostname() == "127.0.0.1" && u.User == nil && u.Port() != "") {
+				c.Header("Access-Control-Allow-Origin", origin)
+				c.Header("Cache-Control", "no-store")
+				c.Next()
+				return
+			}
+		}
 		if c.Request.Host != addr || origin != "" && origin != local && origin != "null" {
 			fail(c, 403, "仅限本机同源访问")
 			return
@@ -104,14 +121,16 @@ func configuredRoutes(addr, dir, quality string, accounts *accounts) http.Handle
 		c.Header("Referrer-Policy", "no-referrer")
 		c.Header("X-Content-Type-Options", "nosniff")
 		c.Header("Cache-Control", "no-store")
-		c.Header("Content-Security-Policy", "default-src 'self' "+local+"; img-src 'self' https: data:; object-src 'none'; base-uri 'none'; form-action 'none'")
+		c.Header("Content-Security-Policy", "default-src 'self' "+local+"; connect-src 'self' http://127.0.0.1:*; img-src 'self' https: data:; object-src 'none'; base-uri 'none'; form-action 'none'")
 		c.Next()
 	})
 	r.GET("/healthz", func(c *gin.Context) { c.JSON(200, gin.H{"service": "magpie-plugin-music", "pid": os.Getpid()}) })
+	panel.register(r, pageKey)
+	newLX("lx.json").register(r, local, pageKey)
 	if accounts != nil {
 		accounts.register(r, pageKey)
 	}
-	for path, contentType := range map[string]string{"index.html": "text/html; charset=utf-8", "app.js": "text/javascript", "accounts.js": "text/javascript", "style.css": "text/css"} {
+	for path, contentType := range map[string]string{"index.html": "text/html; charset=utf-8", "app.js": "text/javascript", "accounts.js": "text/javascript", "settings.js": "text/javascript", "lx-panel.js": "text/javascript", "style.css": "text/css"} {
 		route := "/" + path
 		if path == "index.html" {
 			route = "/"

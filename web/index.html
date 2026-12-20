@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="style.css" />
     <script defer src="app.js"></script>
     <script defer src="accounts.js"></script>
+    <script defer src="settings.js"></script>
+    <script defer src="lx-panel.js"></script>
   </head>
   <body data-client="{{pageKey}}">
     <main>
@@ -20,8 +22,17 @@
         <nav aria-label="音乐">
           <button id="discover" class="active">发现</button><button id="library">下载记录</button>
           <button id="accounts">账号管理</button>
+          <button id="lx">洛雪音源</button>
         </nav>
-        <button id="settings"><i></i><span id="status">连接中</span></button>
+        <button id="settings" title="音乐设置" aria-label="音乐设置">
+          <i></i><span id="status">连接中</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h4m4 0h8M4 17h8m4 0h4" />
+            <circle cx="10" cy="7" r="2.5" />
+            <circle cx="14" cy="17" r="2.5" />
+          </svg>
+          <span class="settings-label">设置</span>
+        </button>
       </header>
       <section class="hero">
         <div class="vinyl" aria-hidden="true"><b>33⅓</b></div>
@@ -88,6 +99,89 @@
       </div>
       <div id="account-body"></div>
       <p id="account-message" role="status"></p>
+    </dialog>
+    <dialog id="lx-panel" aria-labelledby="lx-title">
+      <div class="account-header">
+        <h2 id="lx-title">洛雪音源</h2>
+        <button id="leave-lx" aria-label="关闭洛雪音源">×</button>
+      </div>
+      <p class="lx-guide">
+        在同一台电脑的洛雪音乐助手中，进入「设置 → 自定义源管理 → 在线导入」，粘贴下方地址，选用 Magpie
+        Music。
+      </p>
+      <div class="lx-link">
+        <input id="lx-url" aria-label="在线导入地址" readonly />
+        <button id="lx-copy" class="accent-btn">复制地址</button>
+      </div>
+      <div class="lx-info">
+        <button id="lx-download">下载音源 JS ↓</button>
+        <span id="lx-state"></span>
+      </div>
+      <fieldset id="lx-choices" disabled>
+        <legend>启用平台</legend>
+        <div id="lx-providers"></div>
+        <label class="lx-fallback"><input type="checkbox" id="lx-fallback" />允许音质降级</label>
+        <p class="setting-hint">所选音质不可用时，依次尝试较低音质。关闭后只请求指定档位。</p>
+      </fieldset>
+      <p class="setting-hint">
+        播放时请保持 Music 开启。更改端口或平台后需重新导入脚本。登录凭据仅由本机服务使用。
+      </p>
+      <p id="lx-message" role="status"></p>
+      <div class="setting-actions">
+        <button id="lx-cancel">取消</button>
+        <button id="lx-save" disabled>保存设置</button>
+      </div>
+    </dialog>
+    <dialog id="settings-panel" aria-labelledby="settings-title">
+      <div class="account-header">
+        <h2 id="settings-title">音乐设置</h2>
+        <button id="leave-settings" aria-label="关闭音乐设置">×</button>
+      </div>
+      <div id="music-options" role="group" aria-label="插件选项">
+        <fieldset disabled>
+          <label for="download-dir">下载目录</label>
+          <input
+            id="download-dir"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="2048"
+            placeholder="~/Music/Magpie"
+          />
+          <p class="setting-hint">
+            支持绝对路径或 ~/ 开头的路径。保存时创建新目录，已有文件保留在原处。
+          </p>
+          <div class="setting-columns">
+            <div>
+              <label for="default-quality">默认音质</label>
+              <select id="default-quality"></select>
+            </div>
+            <div>
+              <label for="service-port">本地服务端口</label>
+              <input
+                id="service-port"
+                type="number"
+                min="1024"
+                max="65535"
+                step="1"
+                inputmode="numeric"
+                required
+              />
+            </div>
+          </div>
+          <p class="setting-hint">默认音质同时用于网页和 MCP，播放时可以临时切换。</p>
+        </fieldset>
+        <div class="service-info">
+          <strong id="service-summary"></strong>
+          <code id="service-address"></code>
+        </div>
+        <p id="setting-message" role="status" aria-live="polite"></p>
+        <div class="setting-actions">
+          <button type="button" id="defaults">恢复默认</button>
+          <button type="button" id="cancel-settings">取消</button>
+          <button type="button" id="save-settings" disabled>保存设置</button>
+        </div>
+      </div>
     </dialog>
     <div id="toast" role="status" hidden></div>
   </body>

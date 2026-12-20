@@ -2,7 +2,9 @@
 
 在 [Magpie](https://usemagpie.ai/) 里搜索、播放和保存音乐，也可以让智能体通过 MCP 查歌、读歌单、查歌词。插件自带本地服务，随 Magpie 启动和退出，无需另开终端或运行 Docker。
 
-**[下载 macOS Apple Silicon 安装包](https://github.com/Timor88/magpie-plugin-music/releases/download/v0.2.0/magpie-plugin-music-0.2.0-darwin-arm64.zip)** · [所有版本](https://github.com/Timor88/magpie-plugin-music/releases) · [安装](#安装) · [扫码登录](#扫码登录) · [MCP 工具](#mcp-工具) · [源码构建](#源码构建)
+**[下载 macOS Apple Silicon 安装包](https://github.com/Timor88/magpie-plugin-music/releases/download/v0.3.0/magpie-plugin-music-0.3.0-darwin-arm64.zip)** · [下载洛雪音源 JS](https://github.com/Timor88/magpie-plugin-music/releases/download/v0.3.0/magpie-music.js) · [所有版本](https://github.com/Timor88/magpie-plugin-music/releases)
+
+[安装](#安装) · [洛雪音乐助手](#洛雪音乐助手) · [扫码登录](#扫码登录) · [MCP 工具](#mcp-工具) · [源码构建](#源码构建)
 
 ![Music 发现页，包含搜索、音质选择、热门歌曲、歌词和播放入口](docs/images/discover.png)
 
@@ -64,6 +66,22 @@
 
 > 请勿分享二维码、Cookie 或带鉴权参数的播放链接。账号管理请求需要本地页面令牌，MCP 不提供登录、退出或读取 Cookie 的工具。网易云旧版播放地址接口强制走 HTTPS，媒体请求和跨平台请求会剥离网易云登录 Cookie。
 
+## 洛雪音乐助手
+
+先在同一台电脑安装并启用 Music v0.3.0。使用默认端口 `1201` 和全部五个平台时，可直接下载 [magpie-music.js](https://github.com/Timor88/magpie-plugin-music/releases/download/v0.3.0/magpie-music.js)，在洛雪的「设置 → 自定义源管理 → 本地导入」中选择该文件，再选用 **Magpie Music**。脚本依赖本机插件提供音频。
+
+如需自定义端口或平台，在 Music 网页打开「洛雪音源」，选择网易云、QQ 音乐、酷我、酷狗或咪咕，按需启用音质降级并保存。复制在线导入地址，或点击「下载音源 JS」把脚本保存在本机的 `~/Downloads`。
+
+1. 在洛雪音乐助手桌面版的设置里打开自定义源管理。选择在线导入，粘贴网页显示的地址，默认是 `http://127.0.0.1:1201/lx/music.js`。也可从本地导入刚保存的 JS。
+2. 选择 **Magpie Music** 作为音乐来源。在洛雪搜索并播放，下载的音频保存到洛雪自己的下载目录。
+3. 在使用期间保持 Magpie 和 Music 运行。更改本地端口或启用的平台后，请重新导入脚本。更改音质降级选项只需重新请求播放地址。切换账号或服务重启后，已有链接可能失效，重新播放即可。
+
+洛雪负责搜索、列表、歌词、播放器和下载。脚本只请求播放地址，使用本机服务中的账号状态，不携带账号 Cookie。服务只接受指定平台和歌曲标识，返回临时的本机音频地址。该地址支持 HEAD 和单段 Range 请求。请勿公开端口或分享播放地址。
+
+支持 128k、320k、flac 和 flac24bit 对应的档位，QQ 音乐最高声明 flac。允许降级时只按同一首歌向下尝试，实际音质和可用性取决于平台及授权。咪咕使用版权 ID 匹配，无法精确匹配时不替换其他版本。此功能限同机使用。
+
+洛雪的「自动换源」独立于插件的音质降级。如果希望保留指定平台或专辑版本，请在洛雪的播放和下载设置中关闭自动换源。下载时若需要指定编码或码率，建议同时关闭插件的音质降级，避免洛雪显示的所选档位与实际文件不一致。
+
 ## MCP 工具
 
 在 Magpie 的「资源库 → MCP」中选择 Music 工具，分配给需要的智能体。使用聚合入口时请启用内置 Plugin tools。建议只给受信任的智能体开放可写入本机文件的 `download`。
@@ -94,7 +112,13 @@
 
 ## 本地服务与设置
 
-在「插件 → 已安装 → Music → 选项」中修改，重新启用插件后生效。
+打开 **Music 右上角 → 设置**，可以查看实际下载目录、修改默认音质和本地服务端口。窄屏时点击右上角的调节图标。网页与 MCP 共用这些设置。
+
+1. 填写下载路径，例如 `~/Music/收藏`。保存时会尝试创建目录并检查写入和硬链接支持。原来的文件仍在原目录。
+2. 选择默认音质。发现页的音质下拉框仍可临时切换音质。端口通常无需修改，如有冲突请填写 1024 至 65535 之间的空闲端口。
+3. 等当前播放和下载完成后点击「保存设置」。Magpie 会重启插件，页面会自动重连。修改端口后，浏览器书签也要更新。点击「恢复默认」只会填入默认值，需要再次保存才会生效。
+
+通过 Magpie 启动的 Music 使用本机 Magpie 命令行工具保存选项。单独启动 Go 服务或无法定位 Magpie 配置时，面板只显示当前值。也可在「插件 → 已安装 → Music → 选项」中修改后重新启用插件。
 
 | 选项 | 默认值 | 说明 |
 | --- | --- | --- |

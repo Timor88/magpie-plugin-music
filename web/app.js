@@ -257,18 +257,6 @@ $('#close').onclick = () => {
   $('footer').hidden = true
 }
 $('#dismiss').onclick = () => $('dialog').close()
-$('#settings').onclick = () =>
-  show(
-    '本地音乐服务',
-    [
-      location.origin + '/api/v1',
-      '已接入 ' + platforms.length + ' 个平台',
-      '',
-      '多平台搜索同时查询 QQ 音乐、网易云和 Apple Music。榜单默认显示 Apple Music。',
-      '',
-      '在 Magpie 的插件选项中修改端口、下载目录和默认音质，重新启用插件后生效。仅保存你有权下载的内容。',
-    ].join('\n'),
-  )
 async function boot() {
   try {
     const data = await request('platforms')

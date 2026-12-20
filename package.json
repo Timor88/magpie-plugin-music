@@ -1,6 +1,6 @@
 {
   "name": "magpie-plugin-music",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "Magpie 本地音乐搜索、播放、下载和 MCP 工具，基于 go-music-api",
   "license": "AGPL-3.0-only",
@@ -29,7 +29,8 @@
     "tsconfig.json",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
-    "docs/images"
+    "docs/images",
+    "lx"
   ],
   "magpie": {
     "name": "Music",

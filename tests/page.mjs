@@ -1,7 +1,7 @@
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { createServer } from 'node:net'
 import { createServer as httpServer } from 'node:http'
@@ -17,7 +17,7 @@ const base = 'http://127.0.0.1:' + port
 const child = spawn(
   resolve('bin/' + process.platform + '-' + process.arch + '/music-api'),
   ['-child', '-port', String(port), '-downloads', join(root, 'audio')],
-  { cwd: root, stdio: ['pipe', 'ignore', 'inherit'] },
+  { cwd: root, env: { ...process.env, HOME: root }, stdio: ['pipe', 'ignore', 'inherit'] },
 )
 let browser
 const shell = httpServer((req, res) => {
@@ -94,6 +94,27 @@ try {
   await page.setViewportSize({ width: 390, height: 700 })
   assert.ok(await ui.locator('#account-panel').evaluate((el) => el.scrollWidth <= el.clientWidth))
   await ui.locator('#leave-accounts').click()
+  await ui.locator('#lx').click()
+  await ui.getByText('本机可用 · 5 个平台').waitFor({ timeout: 5000 })
+  assert.equal(await ui.locator('#lx-url').inputValue(), base + '/lx/music.js')
+  assert.ok(await ui.locator('#lx-panel').evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await ui.locator('#lx-providers input').first().uncheck()
+  assert.ok(await ui.locator('#lx-download').isDisabled())
+  await ui.locator('#lx-fallback').uncheck()
+  await ui.locator('#lx-save').click()
+  await ui.getByText('本机可用 · 4 个平台').waitFor({ timeout: 5000 })
+  await ui.locator('#lx-cancel').click()
+  await ui.locator('#lx').click()
+  await ui.getByText('本机可用 · 4 个平台').waitFor({ timeout: 5000 })
+  assert.ok(!(await ui.locator('#lx-fallback').isChecked()))
+  await ui.locator('#lx-download').click()
+  await ui.getByText(/已保存到 ~\/Downloads/).waitFor({ timeout: 5000 })
+  const [script] = readdirSync(join(root, 'Downloads'))
+  const exported = readFileSync(join(root, 'Downloads', script), 'utf8')
+  assert.equal(exported, await (await fetch(base + '/lx/music.js')).text())
+  assert.ok(!exported.includes('"wy":'))
+  await ui.locator('#lx-cancel').click()
+  console.log('LX mobile settings and script export passed.')
   await page.setViewportSize({ width: 1060, height: 760 })
   await ui.locator('#source').selectOption('apple')
   await ui.locator('#q').fill('晴天')
@@ -118,7 +139,13 @@ try {
   await ui.locator('#library').click()
   await ui.getByText('下载目录中还没有音频文件。').waitFor()
   await ui.locator('#settings').click()
-  await ui.locator('dialog[open]').waitFor()
+  await ui.locator('#settings-panel[open]').waitFor()
+  await ui.getByText(/仅查看/).waitFor()
+  assert.equal(await ui.locator('#download-dir').inputValue(), join(root, 'audio'))
+  assert.equal(await ui.locator('#service-port').inputValue(), String(port))
+  assert.ok(await ui.locator('#save-settings').isDisabled())
+  assert.ok(await ui.locator('#settings-panel').evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await ui.locator('#cancel-settings').click()
   console.log('Sandbox iframe loaded. Mobile, search, downloads, settings passed.')
 } finally {
   shell.close()
