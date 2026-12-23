@@ -5,12 +5,19 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Music · Magpie</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="glass.css" />
+    <link rel="stylesheet" href="theme.css" />
+    <script defer src="glass.js"></script>
     <script defer src="app.js"></script>
+    <script defer src="sources.js"></script>
+    <script defer src="platforms.js"></script>
+    <script defer src="playlists.js"></script>
     <script defer src="accounts.js"></script>
     <script defer src="settings.js"></script>
     <script defer src="lx-panel.js"></script>
   </head>
   <body data-client="{{pageKey}}">
+    <div class="ambience" aria-hidden="true"></div>
     <main>
       <header>
         <div class="brand">
@@ -19,125 +26,304 @@
             <path d="M8 18v4m6-10v16m6-20v24m6-18v12m6-9v6" /></svg
           >Music
         </div>
+
         <nav aria-label="音乐">
-          <button id="discover" class="active">发现</button><button id="library">下载记录</button>
-          <button id="accounts">账号管理</button>
-          <button id="lx">洛雪音源</button>
+          <button id="discover" class="active" aria-current="page" data-icon="compass">发现</button>
+          <button id="library" data-icon="download">下载记录</button>
+          <button id="catalog" data-icon="layers" disabled>平台能力</button>
         </nav>
-        <button id="settings" title="音乐设置" aria-label="音乐设置">
-          <i></i><span id="status">连接中</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7h4m4 0h8M4 17h8m4 0h4" />
-            <circle cx="10" cy="7" r="2.5" />
-            <circle cx="14" cy="17" r="2.5" />
-          </svg>
-          <span class="settings-label">设置</span>
-        </button>
+        <div class="tools">
+          <button
+            id="accounts"
+            data-icon="user"
+            aria-haspopup="dialog"
+            aria-label="账号管理"
+            title="账号管理"
+          >
+            <span>账号管理</span>
+          </button>
+          <button
+            id="lx"
+            data-icon="radio"
+            aria-haspopup="dialog"
+            aria-label="洛雪音源"
+            title="洛雪音源"
+          >
+            <span>洛雪音源</span>
+          </button>
+          <button
+            id="settings"
+            aria-label="音乐设置"
+            title="音乐设置"
+            aria-haspopup="dialog"
+            data-icon="settings"
+          >
+            <i></i><span id="status">连接中</span>
+          </button>
+        </div>
       </header>
-      <section class="hero">
-        <div class="vinyl" aria-hidden="true"><b>33⅓</b></div>
-        <small>MAGPIE &nbsp; / &nbsp; MUSIC LIBRARY</small>
-        <h1>今天想听什么？</h1>
-        <div id="search" role="search">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10" cy="10" r="7" />
-            <path d="m15 15 6 6" />
+      <section id="browse" aria-label="发现音乐">
+        <div class="hero">
+          <svg class="landscape" viewBox="0 0 1080 240" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="ridge" x1="0" x2="1" y1="0" y2="0">
+                <stop stop-color="#ffa067" stop-opacity="0" />
+                <stop offset=".48" stop-color="#ffae71" />
+                <stop offset="1" stop-color="#ea693e" />
+              </linearGradient>
+            </defs>
+            <path
+              fill="url(#ridge)"
+              opacity=".5"
+              d="M0 162 Q160 198 325 161 T611 123 C671 106 689 77 748 87 S900 114 1080 32 V240H0Z"
+            />
+            <path
+              fill="url(#ridge)"
+              d="M0 140 C274 178 285 110 473 129 S692 189 771 134 S943 84 1080 101 V240H0Z"
+            />
+            <path fill="url(#ridge)" d="M0 220 Q330 146 503 187 T810 146 Q915 182 1080 120 V240H0Z" />
+            <path
+              fill="#e75630"
+              opacity=".44"
+              d="M256 240 C399 236 515 160 628 175 S797 241 962 164 L1080 103V240Z"
+            />
+            <path
+              fill="#c64026"
+              opacity=".38"
+              d="M495 240 C688 221 706 146 839 178 S964 209 1080 146V240Z"
+            />
           </svg>
-          <input
-            id="q"
-            placeholder="歌曲、歌手或分享链接"
-            aria-label="搜索内容"
-            required
-            maxlength="512"
-            autocomplete="off"
-          />
-          <select id="type" aria-label="搜索类型">
-            <option value="song">单曲</option>
-            <option value="album">专辑</option>
-            <option value="playlist">歌单</option>
-          </select>
-          <button>搜索</button>
+          <div class="sun" aria-hidden="true"></div>
+          <svg class="birds" viewBox="0 0 125 56" aria-hidden="true">
+            <path d="M5 32q10-2 16 4q2-9 14-11M53 13q7-2 12 3q3-6 10-6M76 42q5-1 9 2q2-5 8-5" />
+          </svg>
+          <div class="vinyl" aria-hidden="true">
+            <div><b>33⅓</b><span>SIDE A</span></div>
+          </div>
+          <small data-icon="wave">MAGPIE MUSIC</small>
+          <h1>今天想听什么？</h1>
+          <div id="search" role="search" data-icon="search">
+            <input
+              id="q"
+              type="search"
+              placeholder="搜索歌曲、歌手或粘贴分享链接"
+              aria-label="搜索内容"
+              maxlength="1024"
+              autocomplete="off"
+            />
+            <div class="select">
+              <select id="type" aria-label="搜索类型">
+                <option value="song">单曲</option>
+                <option value="album">专辑</option>
+                <option value="playlist">歌单</option>
+              </select>
+            </div>
+            <span id="search-action"></span>
+          </div>
+          <div class="source-strip">
+            <div id="source-menu" class="source-slot"></div>
+            <div id="manage-sources"></div>
+          </div>
+        </div>
+        <div class="filters">
+          <div class="tabs">
+            <button id="hot" data-icon="flame" aria-pressed="true">热门歌曲</button>
+            <button id="charts" data-icon="chart" aria-pressed="false">排行榜</button>
+            <button id="recommend" data-icon="note" aria-pressed="false">推荐歌单</button>
+            <button id="categories" aria-pressed="false" data-icon="layers">歌单分类</button>
+            <button id="personal" aria-pressed="false" data-icon="user">我的歌单</button>
+          </div>
+          <div class="picks">
+            <div class="select" data-icon="wave">
+              <select id="quality" aria-label="音质">
+                <option value="auto">自动音质</option>
+                <option value="standard">标准</option>
+                <option value="high">高品质</option>
+                <option value="lossless">无损</option>
+                <option value="hires">Hi-Res</option>
+                <option value="preview">试听</option>
+              </select>
+            </div>
+          </div>
         </div>
       </section>
-      <div class="filters">
-        <select id="source" aria-label="音乐来源">
-          <option value="">多平台</option>
-        </select>
-        <button id="hot">热门歌曲</button><button id="charts">排行榜</button>
-        <span></span>
-        <select id="quality" aria-label="音质">
-          <option value="auto">自动音质</option>
-          <option value="standard">标准</option>
-          <option value="high">高品质</option>
-          <option value="lossless">无损</option>
-          <option value="hires">Hi-Res</option>
-          <option value="preview">试听</option>
-        </select>
-      </div>
-      <section>
+      <section id="platforms" hidden aria-labelledby="platform-title">
+        <div class="catalog-heading">
+          <h1 id="platform-title">平台能力</h1>
+          <span id="platform-count" role="status"></span>
+        </div>
+        <p class="hint">
+          点击平台名称查看音质，或按 ID 打开歌单和专辑。实际可用性取决于曲目、地区及账号授权。
+        </p>
+        <div class="file-tools">
+          <label data-icon="search"
+            ><input
+              type="search"
+              id="platform-filter"
+              aria-label="筛选平台"
+              placeholder="平台名或 ID"
+              autocomplete="off"
+          /></label>
+          <div class="select">
+            <select id="feature-filter" aria-label="按功能筛选">
+              <option value="">全部功能</option>
+            </select>
+          </div>
+        </div>
+        <div class="matrix" tabindex="0" role="region" aria-label="平台功能对照表，可横向滚动">
+          <table aria-label="音乐平台能力">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+          <p id="platform-empty" class="empty" hidden>没有匹配的平台，请修改筛选条件。</p>
+        </div>
+        <div class="legend">
+          <span class="supported">✓ 已接入</span><span>— 不支持</span><span class="limited">仅试听</span
+          ><span class="limited">不稳定</span>
+        </div>
+      </section>
+      <section id="downloads" hidden aria-label="下载记录">
+        <div class="directory">
+          <div class="folder-icon" data-icon="folder"></div>
+          <div>
+            <strong>下载目录</strong>
+            <div id="folder"></div>
+          </div>
+          <button id="edit-folder" data-icon="settings">更改目录</button>
+        </div>
+        <div class="file-tools">
+          <label data-icon="search"
+            ><input
+              type="search"
+              id="find-file"
+              aria-label="筛选下载记录"
+              placeholder="按文件名筛选"
+              autocomplete="off"
+          /></label>
+          <button id="refresh" data-icon="refresh">刷新</button>
+        </div>
+      </section>
+      <section class="list" aria-labelledby="title">
         <div class="heading">
-          <button id="back" hidden>‹ 返回</button>
+          <button id="back" data-icon="back" hidden>返回</button>
           <h2 id="title">热门歌曲</h2>
           <span id="count"></span>
         </div>
+        <div id="playlist-pages" hidden></div>
         <div id="results" aria-live="polite"></div>
       </section>
     </main>
-    <footer hidden>
-      <div id="playing"></div>
-      <audio controls preload="none"></audio><button id="close" aria-label="停止播放">×</button>
+    <footer hidden aria-label="播放器">
+      <audio preload="none"></audio>
+      <div class="player">
+        <div id="playing"></div>
+        <div class="transport">
+          <button id="prev" data-icon="prev" aria-label="上一首" title="上一首"></button>
+          <button id="pause" data-icon="play" aria-label="播放音乐"></button>
+          <button id="next" data-icon="next" aria-label="下一首" title="下一首"></button>
+        </div>
+        <div class="timeline">
+          <span id="elapsed">0:00</span>
+          <div class="scrubber" id="progress"></div>
+          <span id="duration">0:00</span>
+        </div>
+        <button id="mute" data-icon="volume" aria-label="静音" title="静音"></button>
+        <div class="scrubber" id="volume"></div>
+        <button id="close" data-icon="close" title="停止播放" aria-label="停止播放"></button>
+      </div>
     </footer>
-    <dialog>
-      <button id="dismiss" aria-label="关闭">×</button>
-      <h2></h2>
+    <dialog id="source-panel" aria-labelledby="source-title">
+      <div class="panel-head">
+        <h2 id="source-title" data-icon="layers">平台详情</h2>
+        <button id="leave-source" data-icon="close" aria-label="关闭平台详情"></button>
+      </div>
+      <div id="source-tools"></div>
+      <div class="quality-head">
+        <strong>平台音质</strong><button id="probe" class="accent-btn">检测可用音质</button>
+      </div>
+      <div id="quality-options" role="status"></div>
+      <p class="hint">点击音质可应用到网页的下一次播放或保存。检测结果仅供参考。</p>
+      <p id="source-message" role="status"></p>
+    </dialog>
+    <dialog id="lyrics" aria-labelledby="lyric-title">
+      <div class="panel-head">
+        <h2 data-icon="lyrics" id="lyric-title"></h2>
+        <button id="dismiss" data-icon="close" aria-label="关闭歌词"></button>
+      </div>
       <pre></pre>
     </dialog>
+    <dialog id="category-dialog" aria-labelledby="category-title">
+      <div class="panel-head">
+        <h2 id="category-title" data-icon="layers">歌单分类</h2>
+        <button id="exit-category" data-icon="close" aria-label="关闭歌单分类"></button>
+      </div>
+      <div class="category-filters">
+        <div id="category-source" class="source-slot"></div>
+        <input type="search" id="category-filter" placeholder="筛选分类" aria-label="筛选分类" />
+      </div>
+      <div id="category-body" aria-live="polite"></div>
+    </dialog>
     <dialog id="account-panel" aria-labelledby="account-title">
-      <div class="account-header">
-        <h2 id="account-title">账号管理</h2>
-        <button id="leave-accounts" aria-label="关闭账号管理">×</button>
+      <div class="panel-head">
+        <h2 id="account-title" data-icon="user">账号管理</h2>
+        <button id="leave-accounts" aria-label="关闭账号管理" data-icon="close"></button>
       </div>
       <div id="account-body"></div>
       <p id="account-message" role="status"></p>
     </dialog>
     <dialog id="lx-panel" aria-labelledby="lx-title">
-      <div class="account-header">
-        <h2 id="lx-title">洛雪音源</h2>
-        <button id="leave-lx" aria-label="关闭洛雪音源">×</button>
+      <div class="panel-head">
+        <h2 id="lx-title" data-icon="radio">洛雪音源</h2>
+        <button id="leave-lx" aria-label="关闭洛雪音源" data-icon="close"></button>
       </div>
-      <p class="lx-guide">
-        在同一台电脑的洛雪音乐助手中，进入「设置 → 自定义源管理 → 在线导入」，粘贴下方地址，选用 Magpie
-        Music。
-      </p>
+      <p class="lx-guide">在洛雪「设置 → 自定义源管理 → 在线导入」粘贴地址，选择 Magpie Music。</p>
       <div class="lx-link">
         <input id="lx-url" aria-label="在线导入地址" readonly />
-        <button id="lx-copy" class="accent-btn">复制地址</button>
+        <button id="lx-copy" data-icon="copy" class="accent-btn">复制地址</button>
       </div>
       <div class="lx-info">
-        <button id="lx-download">下载音源 JS ↓</button>
+        <button id="lx-download" data-icon="download">下载音源 JS</button>
         <span id="lx-state"></span>
       </div>
       <fieldset id="lx-choices" disabled>
         <legend>启用平台</legend>
         <div id="lx-providers"></div>
         <label class="lx-fallback"><input type="checkbox" id="lx-fallback" />允许音质降级</label>
-        <p class="setting-hint">所选音质不可用时，依次尝试较低音质。关闭后只请求指定档位。</p>
+        <p class="hint">所选音质不可用时，按顺序尝试较低音质。</p>
       </fieldset>
-      <p class="setting-hint">
-        播放时请保持 Music 开启。更改端口或平台后需重新导入脚本。登录凭据仅由本机服务使用。
+      <p class="hint">
+        播放时请保持本机 Music 开启。更改端口或平台后，请重新导入脚本。登录凭据仅在本机使用。
       </p>
       <p id="lx-message" role="status"></p>
-      <div class="setting-actions">
+      <div class="panel-actions">
         <button id="lx-cancel">取消</button>
-        <button id="lx-save" disabled>保存设置</button>
+        <button id="lx-save" class="primary" disabled>保存设置</button>
+      </div>
+    </dialog>
+    <dialog data-glass-skip id="sources-panel" aria-labelledby="sources-title">
+      <div class="panel-head">
+        <h2 id="sources-title" data-icon="layers">管理音源</h2>
+        <button id="source-close" data-icon="close" aria-label="关闭音源管理"></button>
+      </div>
+      <p class="hint">网页使用当前选中的音源，MCP 默认搜索所有已勾选的音源。部分平台需要登录。</p>
+      <fieldset id="source-choices" aria-label="可用音源"></fieldset>
+      <div class="source-summary">
+        <span id="source-count" role="status"></span>
+        <button id="source-defaults" class="accent-btn">恢复默认</button>
+      </div>
+      <p id="source-error" role="alert" hidden></p>
+      <div class="source-footer">
+        <button id="source-cancel">取消</button>
+        <button id="source-save" class="primary">保存音源</button>
       </div>
     </dialog>
     <dialog id="settings-panel" aria-labelledby="settings-title">
-      <div class="account-header">
-        <h2 id="settings-title">音乐设置</h2>
-        <button id="leave-settings" aria-label="关闭音乐设置">×</button>
+      <div class="panel-head">
+        <h2 id="settings-title" data-icon="settings">音乐设置</h2>
+        <button id="leave-settings" aria-label="关闭音乐设置" data-icon="close"></button>
       </div>
       <div id="music-options" role="group" aria-label="插件选项">
+        <button id="source-settings" class="accent-btn" data-icon="layers" disabled>管理音源</button>
         <fieldset disabled>
           <label for="download-dir">下载目录</label>
           <input
@@ -148,9 +334,7 @@
             maxlength="2048"
             placeholder="~/Music/Magpie"
           />
-          <p class="setting-hint">
-            支持绝对路径或 ~/ 开头的路径。保存时创建新目录，已有文件保留在原处。
-          </p>
+          <p class="hint">支持绝对路径或 ~/ 开头的路径。保存时创建新目录，已有文件保留在原处。</p>
           <div class="setting-columns">
             <div>
               <label for="default-quality">默认音质</label>
@@ -169,17 +353,17 @@
               />
             </div>
           </div>
-          <p class="setting-hint">默认音质同时用于网页和 MCP，播放时可以临时切换。</p>
+          <p class="hint">默认音质同时用于网页和 MCP，播放时可以临时切换。</p>
         </fieldset>
         <div class="service-info">
           <strong id="service-summary"></strong>
           <code id="service-address"></code>
         </div>
         <p id="setting-message" role="status" aria-live="polite"></p>
-        <div class="setting-actions">
+        <div class="panel-actions">
           <button type="button" id="defaults">恢复默认</button>
           <button type="button" id="cancel-settings">取消</button>
-          <button type="button" id="save-settings" disabled>保存设置</button>
+          <button type="button" id="save-settings" class="primary" disabled>保存设置</button>
         </div>
       </div>
     </dialog>

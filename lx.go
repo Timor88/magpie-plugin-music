@@ -94,12 +94,13 @@ func (o lxOptions) valid() bool {
 	}
 	return true
 }
-func (b *lxBridge) write(opt lxOptions) error {
-	if b.path == "" {
+func (b *lxBridge) write(opt lxOptions) error { return writeOptions(b.path, opt) }
+func writeOptions(path string, opt any) error {
+	if path == "" {
 		return errors.New("missing settings file")
 	}
 	raw, _ := json.Marshal(opt)
-	f, err := os.CreateTemp(filepath.Dir(b.path), ".lx-*.tmp")
+	f, err := os.CreateTemp(filepath.Dir(path), ".music-*.tmp")
 	if err != nil {
 		return err
 	}
@@ -111,7 +112,7 @@ func (b *lxBridge) write(opt lxOptions) error {
 	if err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), b.path)
+	return os.Rename(f.Name(), path)
 }
 func (b *lxBridge) register(r *gin.Engine, base, key string) {
 	g := r.Group("/api/v1/lx", func(c *gin.Context) {

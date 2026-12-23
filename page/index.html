@@ -3,26 +3,55 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Music</title>
   <style>
+    :root {
+      color-scheme: light dark;
+    }
     body {
+      margin: 0;
       display: grid;
       place-items: center;
-      min-height: 90vh;
-      font: 14px system-ui;
+      min-height: 100vh;
+      font:
+        14px/1.5 -apple-system,
+        BlinkMacSystemFont,
+        'PingFang SC',
+        sans-serif;
       text-align: center;
-      background: var(--magpie-bg, Canvas);
-      color: var(--magpie-muted, GrayText);
+      background: var(--magpie-bg, light-dark(#f8f8f9, #161618));
+      color: var(--magpie-muted, light-dark(#6e707a, #b1b1bc));
+    }
+    main {
+      padding: 24px;
+    }
+    strong {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      font-size: 24px;
+      letter-spacing: -0.9px;
+      color: light-dark(#242429, #f6f5f4);
     }
     img {
-      width: 52px;
+      width: 34px;
     }
     button {
       font: inherit;
-      padding: 0.4em 1em;
+      font-weight: 600;
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 9px;
+      background: #db4827;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #bd3519;
     }
   </style>
   <main>
-    <img src="icon.svg" alt="" />
-    <p>正在连接本地音乐服务…</p>
+    <strong><img src="icon.svg" alt="" />Music</strong>
+    <p role="status">正在连接本地音乐服务…</p>
     <button hidden>重新连接</button>
   </main>
   <script src="_magpie/bridge.js"></script>

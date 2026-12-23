@@ -13,6 +13,8 @@ type accountTransport struct{ base http.RoundTripper }
 
 func accountHost(host string) string {
 	switch host {
+	case "api.qishui.com":
+		return "soda"
 	case "music.163.com", "interface.music.163.com", "interface3.music.163.com":
 		return "netease"
 	case "api.bilibili.com", "passport.bilibili.com", "www.bilibili.com":

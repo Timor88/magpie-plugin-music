@@ -74,3 +74,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+## Web controls
+
+- [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass/tree/eb79ea775ff7f099145a2731c4468dc756337fbf) by Bilal Abdullah Gürşen. The original component files and [MIT license](ui/components/liquid-glass/LICENSE) are included in the plugin.
+- React, React DOM and Scheduler are distributed under the [MIT license](ui/licenses/React.txt).
+- Tailwind CSS is distributed under the [MIT license](ui/licenses/Tailwind.txt).
+- @ui-sdk/core and @ui-sdk/react are distributed under the [Apache License 2.0](ui/licenses/UI-SDK.txt).

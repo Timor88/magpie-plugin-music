@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { mkdirSync, existsSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -27,6 +28,7 @@ export function start(directory: string, options: Options) {
     directory === join(configHome, 'magpie') && existsSync(join(directory, 'plugins.json'))
       ? ['-plugin', fileURLToPath(new URL('../', import.meta.url)).replace(/[/\\]$/, '')]
       : []
+  const mcpKey = randomBytes(32).toString('hex')
   const quality = options.quality || 'auto'
   let child: ChildProcess | undefined
   let tries = 0
@@ -39,10 +41,24 @@ export function start(directory: string, options: Options) {
     const since = Date.now()
     const proc = spawn(
       executable,
-      ['-child', '-port', String(port), '-downloads', downloads, '-quality', quality, ...pluginArgs],
+      [
+        '-child',
+        '-mcp-stdin',
+        '-port',
+        String(port),
+        '-downloads',
+        downloads,
+        '-quality',
+        quality,
+        ...pluginArgs,
+      ],
       { cwd, stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true },
     )
     child = proc
+    proc.stdin.on('error', () => {
+      /* A failed launch closes the pipe. */
+    })
+    proc.stdin.write(mcpKey)
     proc.stderr?.on('data', (chunk) => {
       last = String(chunk).trim().slice(-320)
       console.error('[music]', last)
@@ -81,5 +97,5 @@ export function start(directory: string, options: Options) {
     }
     throw Error('音乐服务未就绪，请检查端口 ' + port + ' 或插件日志。' + last)
   }
-  return { origin, ready, quality }
+  return { origin, ready, quality, mcpKey }
 }

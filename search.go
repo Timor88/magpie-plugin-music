@@ -1,46 +1,42 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"sync"
 
 	"github.com/gin-gonic/gin"
-	"github.com/guohuiyuan/go-music-api/handler"
+
 	"github.com/guohuiyuan/go-music-api/service"
 	"github.com/guohuiyuan/music-lib/model"
 )
 
-// Keep go-music-api's share-link parsing, but preserve failures that
-// UnifiedSearch silently drops when combining keyword search responses.
 func search(c *gin.Context) {
 	q := strings.TrimSpace(c.Query("q"))
 	if q == "" {
 		q = strings.TrimSpace(c.Query("keyword"))
 	}
-	lower := strings.ToLower(q)
-	if strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "spotify:") {
-		handler.UnifiedSearch(c)
+	if isLink(q) {
+		resolveLink(c, q, "auto", true)
 		return
 	}
 	kind := c.Query("type")
 	sources := c.QueryArray("sources")
+	if len(sources) == 1 && kind == "album" && !slices.Contains(service.GetAlbumSourceNames(), sources[0]) {
+		fail(c, 400, service.GetSourceDescription(sources[0])+" 不支持专辑搜索，请切换平台")
+		return
+	}
 	data := gin.H{"songs": nil, "playlists": nil, "albums": nil}
 	var failed []string
 	switch kind {
 	case "album", "playlist":
-		lookup, defaults := service.GetPlaylistSearchFunc, service.GetPlaylistSourceNames
+		lookup := service.GetPlaylistSearchFunc
 		if kind == "album" {
-			lookup, defaults = service.GetAlbumSearchFunc, service.GetAlbumSourceNames
-		}
-		if len(sources) == 0 {
-			sources = defaults()
+			lookup = service.GetAlbumSearchFunc
 		}
 		data[kind+"s"], failed = searchSources(q, sources, lookup, func(row *model.Playlist, source string) { row.Source = source })
 	default:
 		kind = "song"
-		if len(sources) == 0 {
-			sources = service.GetDefaultSourceNames()
-		}
 		data["songs"], failed = searchSources(q, sources, service.GetSearchFunc, func(row *model.Song, source string) { row.Source = source })
 	}
 	data["type"] = kind

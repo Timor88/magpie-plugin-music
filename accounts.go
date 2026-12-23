@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path"
 	"slices"
 	"strings"
 	"sync"
@@ -16,6 +17,7 @@ import (
 	"github.com/guohuiyuan/music-lib/model"
 )
 
+var manualSources = []string{"soda", "spotify"}
 var accountSources = []string{"netease", "qq", "kugou", "bilibili"}
 
 type vault interface {
@@ -29,16 +31,30 @@ type loginSession struct {
 	busy    bool
 }
 type accountInfo struct {
-	Source string `json:"source"`
-	State  string `json:"state"`
-	VIP    *bool  `json:"vip,omitempty"`
+	Web         *spotifyWebState `json:"web,omitempty"`
+	Source      string           `json:"source"`
+	State       string           `json:"state"`
+	Shared      bool             `json:"shared"`
+	AutoRefresh bool             `json:"auto_refresh,omitempty"`
+	VIP         *bool            `json:"vip,omitempty"`
 }
 type accounts struct {
-	mu         sync.Mutex
-	store      vault
-	info       map[string]accountInfo
-	pending    map[string]*loginSession
-	scannerFor func(string) scanner
+	web             *spotifyWeb
+	mu              sync.Mutex
+	store           vault
+	info            map[string]accountInfo
+	pending         map[string]*loginSession
+	mcpKey          string
+	manual          map[string]string
+	spotifyMu       sync.Mutex
+	pendingSave     bool
+	spotifyIdentity uint64
+	spotifyLogin    *spotifyLogin
+	openOAuth       func(string) error
+	returnToMagpie  func()
+	version         map[string]uint64
+	provider        func(string, string) personalProvider
+	scannerFor      func(string) scanner
 }
 
 func localVault() vault {
@@ -50,18 +66,33 @@ func localVault() vault {
 	return keychainVault(fmt.Sprintf("magpie.music.%x", id[:12]))
 }
 func newAccounts(store vault) *accounts {
-	a := &accounts{store: store, info: map[string]accountInfo{}, pending: map[string]*loginSession{}, scannerFor: newScanner}
-	for _, s := range accountSources {
+	a := &accounts{
+		openOAuth: openSpotifyBrowser,
+		store:     store, manual: map[string]string{}, version: map[string]uint64{},
+		provider: newPersonalProvider, info: map[string]accountInfo{}, pending: map[string]*loginSession{}, scannerFor: newScanner,
+	}
+	for _, s := range slices.Concat(accountSources, manualSources) {
 		v, err := store.get(s)
-		state := "off"
+		info := accountInfo{Source: s, State: "off"}
 		if err != nil {
-			state = "locked"
+			info.State = "locked"
 			v = ""
 		} else if v != "" {
-			state = "saved"
+			info.State = "saved"
 		}
-		service.CM.SetAll(map[string]string{s: v})
-		a.info[s] = accountInfo{Source: s, State: state}
+		if slices.Contains(manualSources, s) {
+			if v != "" {
+				if !validStored(s, v) {
+					info.State = "invalid"
+				} else {
+					a.manual[s] = v
+					info.AutoRefresh = s == "spotify" && decodeGrant(v).Refresh != ""
+				}
+			}
+		} else {
+			service.CM.SetAll(map[string]string{s: v})
+		}
+		a.info[s] = info
 	}
 	return a
 }
@@ -74,22 +105,43 @@ func (a *accounts) register(r *gin.Engine, key string) {
 			return
 		}
 		s := c.Param("source")
-		if s != "" && !slices.Contains(accountSources, s) {
-			fail(c, 404, "不支持该平台")
-			return
+		action := path.Base(c.FullPath())
+		if s != "" {
+			manual := slices.Contains(manualSources, s)
+			allowed := slices.Contains(accountSources, s) && action != "manual"
+			if manual {
+				allowed = slices.Contains([]string{"manual", "check", "share", "logout"}, action)
+			}
+			if !allowed {
+				fail(c, 404, "不支持该平台")
+				return
+			}
 		}
-		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1024)
+		size := int64(1024)
+		if action == "manual" {
+			size = 32768
+		}
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, size)
 		c.Next()
 	})
 	g.GET("", func(c *gin.Context) {
 		a.mu.Lock()
 		list := make([]accountInfo, 0, len(accountSources))
-		for _, s := range accountSources {
-			list = append(list, a.info[s])
+		for _, s := range slices.Concat(accountSources, manualSources) {
+			info := a.info[s]
+			if s == "spotify" && a.web != nil {
+				state := a.web.snapshot()
+				info.Web = &state
+			}
+			list = append(list, info)
 		}
 		a.mu.Unlock()
 		success(c, list)
 	})
+	a.registerSpotifyOAuth(r, g)
+	a.registerSpotifyWeb(g)
+	g.POST("/:source/share", a.share)
+	g.POST("/:source/manual", a.saveManual)
 	g.POST("/:source/start", a.start)
 	g.POST("/:source/poll", a.poll)
 	g.POST("/:source/cancel", a.cancel)
@@ -203,6 +255,7 @@ func (a *accounts) poll(c *gin.Context) {
 			return
 		}
 		service.CM.SetAll(map[string]string{s: cookie})
+		a.version[s]++
 		a.info[s] = accountInfo{Source: s, State: "authorized"}
 	case model.QRLoginStatusExpired:
 		delete(a.pending, s)
@@ -246,6 +299,13 @@ func (a *accounts) logout(c *gin.Context) {
 		fail(c, 503, "无法移除钥匙串中的凭据，请解锁后重试")
 		return
 	}
+	delete(a.manual, s)
+	if s == "spotify" {
+		a.spotifyLogin = nil
+		a.pendingSave = false
+		a.spotifyIdentity++
+	}
+	a.version[s]++
 	service.CM.SetAll(map[string]string{s: ""})
 	a.info[s] = accountInfo{Source: s, State: "off"}
 	success(c, a.info[s])
@@ -253,17 +313,32 @@ func (a *accounts) logout(c *gin.Context) {
 
 func (a *accounts) check(c *gin.Context) {
 	s := c.Param("source")
-	cookie := service.CM.Get(s)
+	a.mu.Lock()
+	cookie, version := a.credential(s), a.version[s]
+	a.mu.Unlock()
 	if cookie == "" {
 		fail(c, 409, "请先登录")
 		return
 	}
-	info := probeAccount(c.Request.Context(), s, cookie)
+	var info accountInfo
+	switch s {
+	case "spotify":
+		_, state := a.spotifyAccess(c.Request.Context(), version, true)
+		info = accountInfo{Source: s, State: state, AutoRefresh: decodeGrant(cookie).Refresh != ""}
+	case "soda":
+		info = accountInfo{Source: s, State: probeSoda(c.Request.Context(), cookie)}
+	default:
+		info = probeAccount(c.Request.Context(), s, cookie)
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if service.CM.Get(s) != cookie {
-		fail(c, 409, "账号已变更")
+	if a.version[s] != version {
+		fail(c, 409, "账号或授权已变更")
 		return
+	}
+	info.Shared = a.info[s].Shared && !slices.Contains([]string{"expired", "denied", "unsaved"}, info.State)
+	if info.Shared != a.info[s].Shared {
+		a.version[s]++
 	}
 	a.info[s] = info
 	success(c, info)

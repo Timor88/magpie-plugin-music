@@ -31,6 +31,7 @@ var assets embed.FS
 func main() {
 	port := flag.Int("port", 1201, "Loopback port")
 	plugin := flag.String("plugin", "", "Magpie plugin installation directory")
+	mcpStdin := flag.Bool("mcp-stdin", false, "Read the plugin session key from stdin")
 	child := flag.Bool("child", false, "Stop when the plugin host closes stdin")
 	home, _ := os.UserHomeDir()
 	dir := flag.String("downloads", filepath.Join(home, "Music", "Magpie"), "Audio destination")
@@ -49,7 +50,19 @@ func main() {
 	http.DefaultClient.Timeout = 30 * time.Second
 	panel := newSettings(addr, *dir, *quality)
 	panel.save = magpieWriter(*plugin)
-	server := &http.Server{Handler: musicRoutes(addr, panel, newAccounts(localVault())), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 45 * time.Second, WriteTimeout: 5 * time.Minute, MaxHeaderBytes: 32768}
+	accounts := newAccounts(localVault())
+	accounts.web = installedSpotifyWeb()
+	if panel.save != nil {
+		accounts.returnToMagpie = activateMagpie
+	}
+	if *child && *mcpStdin {
+		var key [64]byte
+		if _, err := io.ReadFull(os.Stdin, key[:]); err != nil {
+			return
+		}
+		accounts.mcpKey = string(key[:])
+	}
+	server := &http.Server{Handler: musicRoutes(addr, panel, accounts), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 45 * time.Second, WriteTimeout: 5 * time.Minute, MaxHeaderBytes: 32768}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if *child {
@@ -83,6 +96,8 @@ func musicRoutes(addr string, panel *settingsPanel, accounts *accounts) http.Han
 	// A sandboxed Magpie page has an opaque origin. Only a page served by
 	// this process can read its random token. Never enable CORS on the HTML.
 	pageKey := rand.Text()
+	glassHash, _ := assets.ReadFile("web/glass.csp")
+	sources := newSources("sources.json")
 	local := "http://" + addr
 	r.Use(gin.CustomRecoveryWithWriter(io.Discard, func(c *gin.Context, _ any) { fail(c, 502, "平台请求失败") }))
 	r.Use(func(c *gin.Context) {
@@ -109,6 +124,7 @@ func musicRoutes(addr string, panel *settingsPanel, accounts *accounts) http.Han
 				return
 			}
 			c.Header("Access-Control-Allow-Origin", "null")
+			c.Header("Access-Control-Expose-Headers", "X-Music-Failed-Sources")
 			if c.GetHeader("X-Music-Client") != pageKey {
 				fail(c, 403, "请重新打开音乐页面")
 				return
@@ -121,7 +137,7 @@ func musicRoutes(addr string, panel *settingsPanel, accounts *accounts) http.Han
 		c.Header("Referrer-Policy", "no-referrer")
 		c.Header("X-Content-Type-Options", "nosniff")
 		c.Header("Cache-Control", "no-store")
-		c.Header("Content-Security-Policy", "default-src 'self' "+local+"; connect-src 'self' http://127.0.0.1:*; img-src 'self' https: data:; object-src 'none'; base-uri 'none'; form-action 'none'")
+		c.Header("Content-Security-Policy", "default-src 'self' "+local+"; style-src 'self' "+local+" 'sha256-"+string(glassHash)+"'; connect-src 'self' http://127.0.0.1:*; img-src 'self' https: data:; object-src 'none'; base-uri 'none'; form-action 'none'")
 		c.Next()
 	})
 	r.GET("/healthz", func(c *gin.Context) { c.JSON(200, gin.H{"service": "magpie-plugin-music", "pid": os.Getpid()}) })
@@ -130,7 +146,15 @@ func musicRoutes(addr string, panel *settingsPanel, accounts *accounts) http.Han
 	if accounts != nil {
 		accounts.register(r, pageKey)
 	}
-	for path, contentType := range map[string]string{"index.html": "text/html; charset=utf-8", "app.js": "text/javascript", "accounts.js": "text/javascript", "settings.js": "text/javascript", "lx-panel.js": "text/javascript", "style.css": "text/css"} {
+	files := map[string]string{"index.html": "text/html; charset=utf-8", "style.css": "text/css", "theme.css": "text/css"}
+	for _, name := range []string{"app", "accounts", "settings", "lx-panel", "platforms", "playlists", "sources"} {
+		files[name+".js"] = "text/javascript"
+	}
+	if len(glassHash) > 0 {
+		files["glass.js"] = "text/javascript"
+		files["glass.css"] = "text/css"
+	}
+	for path, contentType := range files {
 		route := "/" + path
 		if path == "index.html" {
 			route = "/"
@@ -145,42 +169,27 @@ func musicRoutes(addr string, panel *settingsPanel, accounts *accounts) http.Han
 		r.GET(route, func(c *gin.Context) { c.Data(200, contentType, data) })
 	}
 	api := r.Group("/api/v1", validate)
-	api.GET("/platforms", func(c *gin.Context) {
-		rows := []gin.H{}
-		for _, s := range service.GetAllSourceNames() {
-			rows = append(rows, gin.H{"id": s, "name": service.GetSourceDescription(s), "charts": slices.Contains(service.GetTopListSourceNames(), s), "albums": slices.Contains(service.GetAlbumSourceNames(), s)})
-		}
-		success(c, gin.H{"platforms": rows, "quality": quality})
-	})
-	api.GET("/music/search", search)
+	api.GET("/platforms", listPlatforms(quality, sources))
+	api.POST("/sources", sources.save(pageKey))
+	api.GET("/music/resolve", func(c *gin.Context) { resolveLink(c, strings.TrimSpace(c.Query("q")), c.Query("type"), false) })
+	api.GET("/music/search", sources.defaults(nil), search)
 	api.GET("/music/qualities", handler.GetAudioQualities)
 	api.GET("/music/url", handler.GetMusicUrl)
 	api.GET("/music/stream", handler.StreamMusic)
 	api.GET("/music/lyric", handler.GetLyric)
 	api.GET("/music/lyric/file", handler.DownloadLyricFile)
-	api.GET("/playlist/detail", handler.GetPlaylistDetail)
-	api.GET("/playlist/recommend", handler.GetRecommendPlaylists)
+	api.GET("/playlist/categories", playlistCategories)
+	api.GET("/playlist/category", new(publicPages).categoryPlaylists)
+	api.GET("/playlist/user", accounts.personal(pageKey, false))
+	api.GET("/playlist/detail", accounts.personal(pageKey, true))
+	api.GET("/playlist/recommend", sources.defaults(service.GetRecommendSourceNames), recommendations)
 	api.GET("/album/detail", handler.GetAlbumDetail)
-	api.GET("/ranking/toplists", handler.GetTopLists)
+	api.GET("/ranking/toplists", sources.defaults(service.GetTopListSourceNames), handler.GetTopLists)
 	api.GET("/ranking/toplist", handler.GetTopListSongs)
 	api.GET("/ranking/hot", handler.GetHotSongs)
 	api.POST("/music/download", saveTrack(addr, dir))
 	api.GET("/downloads", listTracks(dir))
 	return r
-}
-
-func shareURL(s string) bool {
-	u, err := url.Parse(s)
-	if err != nil || u.User != nil || u.Port() != "" {
-		return false
-	}
-	host := strings.ToLower(u.Hostname())
-	for _, d := range strings.Fields("music.163.com 163cn.tv y.qq.com qqmusic.qq.com kugou.com kuwo.cn migu.cn douyin.com qishui.com music.apple.com itunes.apple.com open.spotify.com 91q.com joox.com bilibili.com b23.tv jamendo.com") {
-		if host == d || strings.HasSuffix(host, "."+d) {
-			return true
-		}
-	}
-	return false
 }
 
 func validate(c *gin.Context) {
@@ -202,6 +211,11 @@ func validate(c *gin.Context) {
 		}
 	}
 	switch c.FullPath() {
+	case "/api/v1/music/resolve":
+		if len(q.Get("q")) > 1024 || !slices.Contains([]string{"", "auto", "song", "playlist", "album"}, q.Get("type")) || shareSource(strings.TrimSpace(q.Get("q"))) == "" {
+			fail(c, 400, "请输入有效的音乐分享链接和类型")
+			return
+		}
 	case "/api/v1/music/search":
 		term := strings.TrimSpace(q.Get("q"))
 		if term == "" {
@@ -211,8 +225,8 @@ func validate(c *gin.Context) {
 			fail(c, 400, "请输入关键词并选择有效类型")
 			return
 		}
-		lower := strings.ToLower(term)
-		if (strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://")) && !shareURL(term) {
+
+		if isLink(term) && shareSource(term) == "" {
 			fail(c, 400, "不支持该链接")
 			return
 		}

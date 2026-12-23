@@ -17,13 +17,18 @@
   function fill(options) {
     dir.value = options.downloadDir
     port.value = options.port
-    quality.replaceChildren(...Array.from($('#quality').options, (o) => new Option(o.text, o.value)))
+    quality.replaceChildren(
+      ...Array.from($('#quality').options)
+        .filter((o) => !o.dataset.extraQuality)
+        .map((o) => new Option(o.text, o.value)),
+    )
     quality.value = options.quality
   }
   function lock(busy) {
     saving = busy
     fields.disabled = save.disabled = $('#defaults').disabled = busy || !state?.editable
     $('#cancel-settings').disabled = $('#leave-settings').disabled = busy
+    sourceSettings.disabled = busy || !enabledSources.length
     save.textContent = busy ? '保存中…' : '保存设置'
   }
   async function settings(data) {

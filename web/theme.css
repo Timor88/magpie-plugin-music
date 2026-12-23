@@ -1,0 +1,579 @@
+/* The controls refract this fixed backdrop. Keep reading surfaces quiet. */
+:root {
+  --bg: #f5f2f0;
+  --surface: #fffcfa;
+  --ink: #2c2729;
+  --muted: #6e6465;
+  --line: #6c46481c;
+  --soft: #8e615310;
+  --hover: #85412410;
+  --neutral-glass: #faf7f5;
+  --accent-glass: #ffded1;
+  --panel: #fffdfbcc;
+  --edge: #ffffffc2;
+  --veil: linear-gradient(136deg, #ffdec6 0%, #fbf2ec 42%, #e9e6f6 88%);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #19181b;
+    --surface: #26242a;
+    --ink: #faf4f0;
+    --muted: #c2b8ba;
+    --line: #fff5ed1a;
+    --soft: #fff5ef0e;
+    --hover: #ffffff13;
+    --neutral-glass: #3b373d;
+    --accent-glass: #59372d;
+    --panel: #242229e0;
+    --edge: #fff7f220;
+    --veil: linear-gradient(136deg, #492e26 0%, #211e22 45%, #2c293e 96%);
+  }
+}
+.ambience {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--veil);
+}
+.hero,
+.list,
+.matrix,
+.directory,
+dialog {
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  box-shadow:
+    0 12px 34px #472c2310,
+    0 1px 3px #442d2410;
+}
+.list,
+.matrix,
+.directory {
+  background: var(--panel);
+}
+dialog {
+  box-shadow: 0 16px 70px #23191442;
+}
+dialog input:not([type='checkbox'], [type='radio']),
+dialog select,
+.select {
+  border-radius: 14px;
+}
+dialog .panel-head {
+  margin-bottom: 15px;
+}
+.panel-head button {
+  margin-right: 0;
+}
+.panel-actions,
+.account-actions,
+.source-actions,
+.source-footer,
+.source-summary,
+.category-tags,
+#playlist-pages {
+  gap: 8px;
+}
+#source-choices label,
+#lx-providers label {
+  border-radius: 18px;
+}
+#source-choices input {
+  border-radius: 50%;
+}
+#source-choices label:has(:checked) {
+  background: var(--tint);
+}
+/* A layer sits behind each button or related group without changing the
+   clickable element, focus order, labels or form submission behavior. */
+[data-liquid] {
+  position: relative;
+  isolation: isolate;
+  border-radius: 999px;
+}
+[data-liquid] > .liquid-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--neutral-glass);
+}
+[data-liquid='bar'] > .liquid-layer,
+[data-liquid='player'] > .liquid-layer,
+[data-liquid='search'] > .liquid-layer {
+  background-color: var(--panel);
+}
+:is(#search, .file-tools, .picks, .directory, footer, dialog, main) [data-liquid],
+#search[data-liquid],
+button[data-liquid]:enabled:hover {
+  background: transparent;
+  border-color: transparent;
+}
+[data-liquid='modal'],
+[data-liquid='button'] {
+  border-radius: 999px !important;
+  font-weight: 570;
+}
+:is(.accent-btn, .collection > button, #back, [aria-pressed='true'])[data-liquid] > .liquid-layer {
+  background-color: var(--accent-glass);
+}
+:is(.primary, #pause, .tabs [aria-pressed='true'])[data-liquid] > .liquid-layer {
+  background-color: var(--solid);
+}
+:is(.primary, #pause, .tabs [aria-pressed='true'])[data-liquid] {
+  color: #fff;
+}
+button[data-liquid]:enabled:hover {
+  color: var(--accent);
+}
+dialog button[data-liquid]:enabled:hover > .liquid-layer {
+  outline: 1px solid var(--accent);
+}
+dialog button[data-liquid]:enabled:active {
+  opacity: 0.8;
+}
+button.primary[data-liquid]:hover,
+#pause[data-liquid]:hover,
+.tabs button[aria-pressed='true']:hover {
+  color: white;
+}
+button[data-liquid]:focus-visible {
+  outline-offset: 3px;
+}
+header {
+  height: 84px;
+  gap: clamp(12px, 2.5vw, 32px);
+}
+nav,
+.tools,
+.filters .tabs {
+  padding: 4px;
+  gap: 2px;
+  flex-wrap: nowrap;
+  color: var(--ink);
+}
+nav button,
+.tools button,
+.filters .tabs button,
+#settings {
+  min-height: 32px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 560;
+  padding-block: 6px;
+  color: inherit;
+}
+nav .active[data-liquid] {
+  color: var(--accent);
+}
+nav .active > .liquid-layer {
+  background-color: var(--surface);
+}
+.tools button:hover,
+nav button:hover,
+.tabs button:hover {
+  color: var(--accent);
+}
+#settings {
+  padding-right: 9px;
+}
+#search[data-liquid] {
+  border-radius: 28px;
+  box-shadow: none;
+}
+#search:focus-within {
+  outline: 2px solid var(--solid);
+  outline-offset: 2px;
+}
+#search .select {
+  border-radius: 0;
+}
+#search .liquid-layer {
+  background: #fff;
+}
+.filters {
+  margin: 19px 0 16px;
+  gap: 10px;
+}
+.picks .select,
+.file-tools label,
+.file-tools .select {
+  border-radius: 999px;
+}
+.picks select {
+  height: 38px;
+}
+.picks .select {
+  border-width: 1px;
+}
+.filters .tabs button {
+  padding-inline: 13px;
+}
+.row-actions {
+  gap: 2px;
+  padding: 3px;
+}
+.row-actions button {
+  height: 32px;
+  width: 32px;
+  color: var(--ink);
+}
+.row-actions .listen {
+  margin-left: 2px;
+}
+.row-actions > .liquid-layer {
+  background-color: var(--neutral-glass);
+}
+.row-actions button:hover,
+.transport button:hover {
+  color: var(--accent);
+}
+.row-actions button.listen:hover {
+  color: white;
+}
+#back {
+  padding: 6px 12px;
+}
+.row-actions .listen,
+.row-actions .listen:hover,
+.player button,
+.panel-head button {
+  border-radius: 50%;
+}
+.row .art,
+#playing .art {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.row::before {
+  border-radius: 17px;
+}
+.row.playing::before {
+  background: color-mix(in srgb, var(--tint) 80%, transparent);
+}
+.directory,
+.matrix,
+.list {
+  overflow-wrap: anywhere;
+}
+.heading {
+  padding: 19px 0 16px;
+}
+/* The player floats within the same gutters as the track list. */
+footer {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  border: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+.player {
+  pointer-events: auto;
+  margin: auto;
+  max-width: calc(var(--page) - var(--gutter) * 2);
+  width: calc(100% - var(--gutter) * 2);
+  padding: 12px 16px;
+  gap: 12px;
+  border-radius: 32px;
+  box-shadow: 0 12px 38px #26171623;
+}
+#playing .art {
+  width: 46px;
+  height: 46px;
+}
+.player button {
+  color: var(--ink);
+}
+#pause {
+  width: 40px;
+  height: 40px;
+}
+.transport {
+  gap: 8px;
+}
+.player #close,
+.player #mute {
+  height: 36px;
+  width: 36px;
+}
+#mute {
+  margin-right: 0;
+}
+.scrubber {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.scrubber > div {
+  max-width: none;
+}
+.scrubber > div > div:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.scrubber:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 18px;
+}
+.scrubber[inert] {
+  opacity: 0.5;
+}
+#progress {
+  min-width: 0;
+  flex: 1;
+}
+.timeline {
+  gap: 12px;
+}
+#volume {
+  width: clamp(76px, 8vw, 104px);
+}
+body:has(footer:not([hidden])) main {
+  padding-bottom: calc(130px + env(safe-area-inset-bottom));
+}
+footer:not([hidden]) ~ #toast {
+  bottom: calc(102px + env(safe-area-inset-bottom));
+}
+@media (max-width: 1020px) {
+  #volume {
+    display: none;
+  }
+  .player {
+    gap: 8px;
+  }
+  #playing {
+    width: 23%;
+  }
+  header {
+    gap: 12px;
+  }
+  .filters .tabs button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 805px) {
+  header {
+    height: 74px;
+    gap: 8px;
+  }
+  .filters .tabs button {
+    padding-inline: 8px;
+  }
+  .row-actions {
+    gap: 0;
+  }
+  #settings {
+    padding-right: 7px;
+  }
+  #settings i {
+    right: 3px;
+    top: 3px;
+  }
+  .player {
+    padding-inline: 10px;
+  }
+  .timeline {
+    gap: 7px;
+  }
+}
+@media (max-width: 780px) {
+  .tabs .ico {
+    display: none;
+  }
+  nav button,
+  .tools button,
+  #settings {
+    padding-inline: 7px;
+  }
+  .row-actions button,
+  .row-actions button.listen {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-width: 700px) {
+  footer {
+    bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .player {
+    padding: 10px 12px 6px;
+    gap: 5px 8px;
+    border-radius: 26px;
+  }
+  #playing {
+    width: auto;
+  }
+  #playing .art {
+    width: 39px;
+    height: 39px;
+  }
+  .player #mute,
+  .player #close,
+  .transport button {
+    width: 32px;
+    height: 32px;
+  }
+  .timeline {
+    padding-inline: 5px;
+    gap: 12px;
+  }
+  body:has(footer:not([hidden])) main {
+    padding-bottom: calc(136px + env(safe-area-inset-bottom));
+  }
+  footer:not([hidden]) ~ #toast {
+    bottom: calc(119px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 665px) {
+  .filters .tabs {
+    width: 100%;
+  }
+  .filters .tabs button {
+    padding-inline: 4px;
+  }
+  .filters {
+    margin: 14px 0 12px;
+    gap: 8px;
+  }
+  .filters .picks {
+    margin: 0;
+  }
+  .filters .picks select {
+    height: 34px;
+  }
+  .row-actions {
+    padding: 2px;
+  }
+  .row-actions button,
+  .row-actions button.listen {
+    width: 28px;
+    height: 28px;
+  }
+  .row-actions button.listen {
+    margin-left: 0;
+  }
+  .hero,
+  .matrix,
+  .list,
+  .directory {
+    border-radius: 20px;
+  }
+}
+@media (max-width: 540px) {
+  header {
+    height: 68px;
+    gap: 6px;
+  }
+  .tools,
+  nav {
+    gap: 0;
+  }
+  nav button,
+  .tools button,
+  #settings {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+
+  .player {
+    gap: 4px 8px;
+    padding-inline: 10px;
+  }
+  .panel-actions {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 425px) {
+  .tools button,
+  #settings {
+    padding-inline: 5px;
+  }
+  .filters .tabs button {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+  .row-actions button,
+  .row-actions button.listen {
+    width: 26px;
+    height: 28px;
+  }
+  #playing .art {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
+  header {
+    gap: 4px;
+  }
+  nav button,
+  .tools button,
+  #settings {
+    padding-inline: 4px;
+  }
+  .transport button,
+  .player #mute,
+  .player #close {
+    width: 29px;
+    height: 29px;
+  }
+  .filters .tabs {
+    gap: 0;
+  }
+  .row-actions button,
+  .row-actions button.listen {
+    width: 25px;
+    height: 26px;
+  }
+}
+/* The renderer reserves a drawing margin for motion. Keep it out of scroll sizing. */
+.liquid-layer {
+  overflow: clip;
+  overflow-clip-margin: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  #search {
+    color-scheme: dark;
+    color: var(--ink);
+  }
+  #search .select,
+  #search .ico,
+  #search input::placeholder {
+    color: var(--muted);
+  }
+  #search .select {
+    border-color: var(--line);
+  }
+  #search .liquid-layer {
+    background: var(--surface);
+  }
+}
+.oauth-fields button {
+  justify-self: start;
+}
+#spotify-redirect {
+  font:
+    12px/1.55 ui-monospace,
+    monospace;
+  cursor: text;
+  user-select: all;
+}
+#account-body .oauth-fields + button {
+  margin-right: 10px;
+}
+#account-body:has(.oauth-fields) > button {
+  margin-top: 14px;
+}
+@media (max-width: 540px) {
+  .account-row:has(.account-icon.spotify) .account-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
